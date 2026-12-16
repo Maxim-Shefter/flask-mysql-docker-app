@@ -3,6 +3,7 @@ name: CI/CD Pipeline
 on:
   push:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build-and-push:
@@ -27,12 +28,25 @@ jobs:
           push: true
           tags: maxyana/flask-mysql-docker-app:latest
 
+  # The EC2 server from inventory.ini is not running any more, so deployment is
+  # off by default. To deploy again: start a server, put its address into
+  # inventory.ini, update the SSH_PRIVATE_KEY secret and set the repository
+  # variable DEPLOY_ENABLED to "true" (Settings > Secrets and variables > Actions).
+  deploy:
+    needs: build-and-push
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
       - name: Set up SSH key
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H 34.227.108.232 >> ~/.ssh/known_hosts
+          HOST=$(grep -oP 'ansible_host=\K[^ ]+' inventory.ini | head -n1)
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
 
       - name: Install Ansible
         run: sudo apt-get update && sudo apt-get install -y ansible

@@ -21,6 +21,8 @@ On every push to the main branch, a GitHub Actions workflow runs automatically t
 
 This means a manual "docker compose up --build" run is not required in production — the application image is already built and published on DockerHub, and the server pulls the ready-made image and runs it alongside the database.
 
+The build-and-push job runs on every push. The deploy job (steps 2–3) runs only when the repository variable `DEPLOY_ENABLED` is set to `true`: the EC2 server used for the original deployment has been shut down, so deployment is switched off until a new server is put into `inventory.ini`.
+
 ## Running Locally
 
 To run the project locally for development, you can use: docker compose up --build
